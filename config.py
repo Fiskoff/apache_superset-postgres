@@ -24,6 +24,13 @@ class SupersetSettings:
 
 
 @dataclass(frozen=True)
+class DbSettings:
+    container: str = "superset_postgres"
+    user: str = "superset"
+    maintenance_db: str = "superset"
+
+
+@dataclass(frozen=True)
 class LogSettings:
     level: str = os.environ.get("LOG_LEVEL", "DEBUG")
     file: Path = BASE_DIR / "logs" / "app.log"
@@ -34,6 +41,7 @@ class LogSettings:
 @dataclass(frozen=True)
 class Settings:
     superset: SupersetSettings = SupersetSettings()
+    db: DbSettings = DbSettings()
     log: LogSettings = LogSettings()
     base_dir: Path = BASE_DIR
 
