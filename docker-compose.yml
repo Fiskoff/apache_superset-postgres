@@ -8,43 +8,32 @@ services:
       POSTGRES_PASSWORD: superset
       POSTGRES_DB: superset
     ports:
-      # 5432 на хосте часто занят локальным PostgreSQL -> наружу 5433
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init:/init
+      - ./scripts-sql:/scripts-sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U superset -d superset"]
       interval: 5s
       timeout: 5s
       retries: 20
 
-  redis:
-    image: redis:7
-    container_name: superset_redis
-    restart: unless-stopped
-
   superset:
-    # -dev-сборка: в ней есть psycopg2-binary, нужный для Postgres-метабазы.
-    # Если на проде другой 5.0.x — поменяй тег здесь на тот же.
     image: apache/superset:5.0.0-dev
     container_name: superset_app
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_started
     environment:
       SUPERSET_SECRET_KEY: superset-lab-secret-key-change-me
       SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://superset:superset@db:5432/superset
-      REDIS_HOST: redis
     ports:
       - "8088:8088"
     volumes:
       - superset_home:/app/superset_home
-    # Инициализация при первом старте: миграции -> админ -> роли/пермиссии -> сервер.
-    # create-admin при повторном запуске упадёт ("уже существует") — это нормально, глушим.
+      - ./config.py:/app/pythonpath/superset_config.py:ro
+      - ./logs:/app/logs
     command: >
       bash -c "superset db upgrade &&
       (superset fab create-admin --username admin --firstname Admin --lastname User --email admin@example.com --password admin || echo 'admin already exists, skipping') &&
